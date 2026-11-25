@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sổ câu chat Việt – Hàn | AION2</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#141c30;--panel2:#1b2740;--text:#edf2ff;--muted:#9eacc8;--line:#2a3856;--accent:#79a8ff;--green:#8fe0b2}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#0b1020,#111a2e);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1000px;margin:auto;padding:28px 18px 60px}.top{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
+h1{font-size:clamp(24px,4vw,34px);margin:0 0 5px}.sub{color:var(--muted);margin:0}
+.pill{border:1px solid var(--line);padding:7px 11px;border-radius:30px;color:var(--green);font-size:13px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:24px 0 12px}
+input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 13px;color:var(--text);font:inherit}
+input{flex:1;min-width:220px}select{min-width:150px}
+button{cursor:pointer;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);padding:9px 12px;font:inherit}
+button:hover{border-color:var(--accent);background:#243454}.primary{background:#2854a0;border-color:#477bd0}
+.count{color:var(--muted);font-size:13px;margin:10px 2px 16px}
+.list{display:grid;gap:12px}.item{background:rgba(20,28,48,.94);border:1px solid var(--line);border-radius:14px;padding:16px}
+.meta{display:flex;justify-content:space-between;gap:10px;align-items:center;color:var(--muted);font-size:12px;margin-bottom:9px}
+.vi{font-weight:650;font-size:16px;margin:0 0 8px}.ko{font-size:20px;letter-spacing:.1px;margin:0 0 8px;color:#c9dcff;word-break:keep-all}
+.note{color:var(--muted);font-size:13px;margin:0 0 12px}.actions{display:flex;gap:8px;flex-wrap:wrap}
+.empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
+.danger{border-color:#713b4b;color:#ffc0cb}.danger:hover{border-color:#ff8098;background:#472433}
+.deleted-item{margin-top:10px}.restore{border-color:#3a805f;color:#a4edc4}.restore:hover{border-color:#62c78f;background:#1d3a31}
+details{margin-top:24px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px}
+dialog{max-width:650px;width:calc(100% - 32px);background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:20px}
+dialog::backdrop{background:rgba(3,7,16,.78)}dialog h2{margin:0;font-size:21px}dialog input,dialog select{width:100%;min-width:0}
+summary{cursor:pointer;font-weight:650}form{display:grid;gap:10px;margin-top:14px}textarea{min-height:75px;resize:vertical}
+.formrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.footer{color:var(--muted);font-size:12px;margin-top:22px}
+@media(max-width:600px){.formrow{grid-template-columns:1fr}.ko{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><h1>Sổ câu chat Việt – Hàn</h1><p class="sub">Các câu thường dùng khi giao dịch và trò chuyện trong AION2</p></div>
+    <span class="pill">Dùng offline · Một file HTML</span>
+  </div>
+  <div class="tools">
+    <input id="search" type="search" placeholder="Tìm gần đúng tiếng Việt hoặc tiếng Hàn…">
+    <select id="category"><option value="">Tất cả chủ đề</option><option>Giao dịch</option><option>Chờ đợi</option><option>Trò chuyện</option><option>Game</option></select>
+  </div>
+  <div class="count" id="count"></div>
+  <div class="list" id="list"></div>
+
+  <details>
+    <summary>＋ Thêm câu mới vào sổ</summary>
+    <form id="addForm">
+      <div class="formrow">
+        <input id="newVi" placeholder="Câu tiếng Việt" required>
+        <input id="newKo" placeholder="Câu tiếng Hàn" required>
+      </div>
+      <div class="formrow">
+        <select id="newCat"><option>Giao dịch</option><option>Chờ đợi</option><option>Trò chuyện</option><option>Game</option></select>
+        <input id="newNote" placeholder="Ghi chú (không bắt buộc)">
+      </div>
+      <button class="primary" type="submit">Lưu câu</button>
+    </form>
+  </details>
+  <div class="tools">
+    <button id="exportBtn">Xuất bản sao dữ liệu (.json)</button>
+    <label style="display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer;background:var(--panel2)">Nhập dữ liệu <input id="importFile" type="file" accept=".json,application/json" hidden></label>
+    <button id="resetBtn">Khôi phục câu gốc</button>
+  </div>
+  <details id="deletedSection">
+    <summary id="deletedSummary">Câu đã xóa (0)</summary>
+    <div id="deletedList"></div>
+  </details>
+  <dialog id="editDialog">
+    <form id="editForm">
+      <h2>Sửa câu</h2>
+      <div class="formrow">
+        <input id="editVi" placeholder="Câu tiếng Việt" required>
+        <input id="editKo" placeholder="Câu tiếng Hàn" required>
+      </div>
+      <div class="formrow">
+        <select id="editCat"><option>Giao dịch</option><option>Chờ đợi</option><option>Trò chuyện</option><option>Game</option></select>
+        <input id="editNote" placeholder="Ghi chú (không bắt buộc)">
+      </div>
+      <div class="actions">
+        <button id="cancelEdit" type="button">Hủy</button>
+        <button class="primary" type="submit">Lưu thay đổi</button>
+      </div>
+    </form>
+  </dialog>
+  <p class="footer">Câu tự thêm, nội dung chỉnh sửa và thùng rác được lưu trong trình duyệt trên thiết bị này. Nếu xóa dữ liệu trình duyệt hoặc mở file ở trình duyệt/thiết bị khác, hãy dùng chức năng Xuất bản sao để giữ dữ liệu.</p>
+</div>
+<script>
+const originals = [
+{cat:"Game",vi:"Spirit AION2 Marco",ko:"스피릿 AION2 마르코",note:"Cách ghi tên theo yêu cầu; nếu “Spirit” là tên class/vật phẩm cụ thể thì có thể cần cách viết chính thức trong game."},
+{cat:"Chờ đợi",vi:"Bạn chờ tôi một chút được không ạ?",ko:"잠시만 기다려 주실 수 있을까요?",note:"Lịch sự, phù hợp khi nhắn với người bán."},
+{cat:"Giao dịch",vi:"Tôi nghĩ mình gom không đủ rồi, tôi xin phép hủy đơn nha.",ko:"아무래도 금액을 다 모으지 못할 것 같습니다. 죄송하지만 주문을 취소해도 될까요?",note:"Dùng khi không gom đủ khoảng 200 triệu."},
+{cat:"Giao dịch",vi:"Có phải thanh toán một lần toàn bộ không ạ?",ko:"한 번에 전액 결제해야 하나요?",note:"Cách diễn đạt tự nhiên, rõ nghĩa."},
+{cat:"Giao dịch",vi:"Nhiều lần ạ. / Tôi sẽ chia ra thanh toán nhiều lần.",ko:"여러 번 나눠서 결제할게요.",note:"Trả lời khi người bán hỏi có thanh toán một lần không."},
+{cat:"Giao dịch",vi:"Số tiền là bao nhiêu vậy ạ?",ko:"금액이 어떻게 되나요?",note:"Câu người bán nhắn dạng thân mật: 금액이 어케 되나여?"},
+{cat:"Giao dịch",vi:"Tôi sẽ chuẩn bị trang bị phù hợp với số tiền đó nhé.",ko:"장비 맞게 준비해둘게요.",note:"Nội dung người bán nhắn."},
+{cat:"Giao dịch",vi:"7 vật phẩm, tổng giá trị 400 triệu kinah.",ko:"아이템 7개이고, 총 가격은 4억 키나입니다.",note:"4억 = 400.000.000; 키나 = Kinah."},
+{cat:"Trò chuyện",vi:"Hãy kể tên một bức tượng ở Gwanghwamun thôi.",ko:"광화문에 있는 동상 하나만 말해봐요.",note:"Câu đố/đề nghị kể tên một bức tượng."},
+{cat:"Trò chuyện",vi:"Tượng vua Sejong ạ, haha.",ko:"세종대왕 동상이요 ㅎㅎ",note:"Câu trả lời tự nhiên cho câu hỏi về tượng ở Gwanghwamun."}
+];
+const KEY="vietHanAion2Phrases_v1";
+const DELETED_KEY="vietHanAion2DeletedOriginals_v1";
+const DELETED_CUSTOM_KEY="vietHanAion2DeletedCustom_v1";
+const OVERRIDES_KEY="vietHanAion2OriginalOverrides_v1";
+let custom=JSON.parse(localStorage.getItem(KEY)||"[]");
+let deletedOriginals=JSON.parse(localStorage.getItem(DELETED_KEY)||"[]");
+let deletedCustom=JSON.parse(localStorage.getItem(DELETED_CUSTOM_KEY)||"[]");
+let originalOverrides=JSON.parse(localStorage.getItem(OVERRIDES_KEY)||"{}");
+let editingItem=null;
+const $=id=>document.getElementById(id);
+function all(){
+ return [
+  ...originals.map((x,i)=>{const id=`original-${i}`;return {...x,...(originalOverrides[id]||{}),_id:id,_source:"original"}}),
+  ...custom.map((x,i)=>({...x,_id:`custom-${i}`,_source:"custom",_customIndex:i}))
+ ].filter(x=>x._source!=="original"||!deletedOriginals.includes(x._id));
+}
+function normalizeText(value){
+ return String(value||"").toLocaleLowerCase("vi")
+  .normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d")
+  .replace(/[^\p{L}\p{N}\s]/gu," ").replace(/\s+/g," ").trim();
+}
+function editDistance(a,b){
+ const row=Array.from({length:b.length+1},(_,i)=>i);
+ for(let i=1;i<=a.length;i++){
+  let diagonal=row[0];row[0]=i;
+  for(let j=1;j<=b.length;j++){
+   const above=row[j];
+   row[j]=Math.min(row[j]+1,row[j-1]+1,diagonal+(a[i-1]===b[j-1]?0:1));
+   diagonal=above;
+  }
+ }
+ return row[b.length];
+}
+function matchScore(item,query){
+ const text=normalizeText([item.vi,item.ko,item.note,item.cat].join(" "));
+ if(text.includes(query))return 100;
+ const queryWords=query.split(" ").filter(Boolean), words=text.split(" ").filter(Boolean);
+ let scores=[];
+ for(const q of queryWords){
+  let best=0;
+  for(const word of words){
+   const distance=editDistance(q,word);
+   const allowed=q.length>=7?2:q.length>=4?1:0;
+   if(distance<=allowed)best=Math.max(best,1-distance/Math.max(q.length,word.length));
+  }
+  if(!best)return 0;
+  scores.push(best);
+ }
+ return scores.reduce((sum,score)=>sum+score,0)/scores.length;
+}
+function render(){
+ renderDeleted();
+ const q=normalizeText($("search").value), cat=$("category").value;
+ const data=all().map(x=>({...x,_score:q?matchScore(x,q):1}))
+  .filter(x=>(!cat||x.cat===cat)&&(!q||x._score>0))
+  .sort((a,b)=>b._score-a._score);
+ $("count").textContent=`Hiển thị ${data.length}/${all().length} câu`;
+ $("list").innerHTML="";
+ if(!data.length){$("list").innerHTML='<div class="empty">Không tìm thấy câu phù hợp.</div>';return}
+ data.forEach((x,i)=>{
+  const el=document.createElement("article");el.className="item";
+  const meta=document.createElement("div");meta.className="meta";
+  const tag=document.createElement("span");tag.textContent=x.cat;
+  const idx=document.createElement("span");idx.textContent=`#${i+1}`;
+  meta.append(tag,idx);
+  const vi=document.createElement("p");vi.className="vi";vi.textContent=x.vi;
+  const ko=document.createElement("p");ko.className="ko";ko.textContent=x.ko;
+  const note=document.createElement("p");note.className="note";note.textContent=x.note||"";
+  const actions=document.createElement("div");actions.className="actions";
+  const copy=document.createElement("button");copy.textContent="コピー / Sao chép tiếng Hàn";copy.onclick=()=>copyText(x.ko,copy);
+  const both=document.createElement("button");both.textContent="Sao chép cả Việt + Hàn";both.onclick=()=>copyText(x.vi+"\n"+x.ko,both);
+  const edit=document.createElement("button");edit.textContent="Sửa câu";edit.onclick=()=>openEdit(x);
+  const remove=document.createElement("button");remove.textContent="Xóa câu";remove.className="danger";remove.onclick=()=>deletePhrase(x);
+  actions.append(copy,both,edit,remove);el.append(meta,vi,ko,note,actions);$("list").append(el);
+ });
+}
+function renderDeleted(){
+ const items=[
+  ...deletedOriginals.map(id=>{
+   const index=Number(id.replace("original-",""));
+   return originals[index]?{...originals[index],...(originalOverrides[id]||{}),_id:id,_source:"original"}:null;
+  }).filter(Boolean),
+  ...deletedCustom.map((phrase,index)=>({...phrase,_source:"custom",_deletedIndex:index}))
+ ];
+ $("deletedSummary").textContent=`Câu đã xóa (${items.length})`;
+ $("deletedList").replaceChildren();
+ if(!items.length){
+  const empty=document.createElement("p");empty.className="note";empty.textContent="Chưa có câu nào bị xóa.";
+  $("deletedList").append(empty);return;
+ }
+ items.forEach(x=>{
+  const el=document.createElement("article");el.className="item deleted-item";
+  const meta=document.createElement("div");meta.className="meta";
+  const tag=document.createElement("span");tag.textContent=x.cat||"Chưa phân loại";
+  const source=document.createElement("span");source.textContent=x._source==="original"?"Câu gốc":"Câu tự thêm";
+  meta.append(tag,source);
+  const vi=document.createElement("p");vi.className="vi";vi.textContent=x.vi;
+  const ko=document.createElement("p");ko.className="ko";ko.textContent=x.ko;
+  const actions=document.createElement("div");actions.className="actions";
+  const restore=document.createElement("button");restore.textContent="Khôi phục câu này";restore.className="restore";restore.onclick=()=>restorePhrase(x);
+  actions.append(restore);el.append(meta,vi,ko,actions);$("deletedList").append(el);
+ });
+}
+function deletePhrase(x){
+ if(!confirm(`Xóa câu này khỏi sổ?\n\n${x.vi}\n${x.ko}`))return;
+ if(x._source==="original"){
+  deletedOriginals.push(x._id);
+  localStorage.setItem(DELETED_KEY,JSON.stringify(deletedOriginals));
+ }else{
+  const [removed]=custom.splice(x._customIndex,1);
+  if(removed)deletedCustom.unshift(removed);
+  localStorage.setItem(KEY,JSON.stringify(custom));
+  localStorage.setItem(DELETED_CUSTOM_KEY,JSON.stringify(deletedCustom));
+ }
+ render();
+}
+function restorePhrase(x){
+ if(x._source==="original"){
+  deletedOriginals=deletedOriginals.filter(id=>id!==x._id);
+  localStorage.setItem(DELETED_KEY,JSON.stringify(deletedOriginals));
+ }else{
+  const [restored]=deletedCustom.splice(x._deletedIndex,1);
+  if(restored)custom.push(restored);
+  localStorage.setItem(KEY,JSON.stringify(custom));
+  localStorage.setItem(DELETED_CUSTOM_KEY,JSON.stringify(deletedCustom));
+ }
+ render();
+}
+function openEdit(x){
+ editingItem={_source:x._source,_id:x._id,_customIndex:x._customIndex};
+ $("editVi").value=x.vi||"";$("editKo").value=x.ko||"";
+ $("editCat").value=x.cat||"Giao dịch";$("editNote").value=x.note||"";
+ $("editDialog").showModal();
+}
+function saveEdit(e){
+ e.preventDefault();
+ if(!editingItem)return;
+ const updated={vi:$("editVi").value.trim(),ko:$("editKo").value.trim(),cat:$("editCat").value,note:$("editNote").value.trim()};
+ if(editingItem._source==="original"){
+  originalOverrides[editingItem._id]=updated;
+  localStorage.setItem(OVERRIDES_KEY,JSON.stringify(originalOverrides));
+ }else{
+  custom[editingItem._customIndex]=updated;
+  localStorage.setItem(KEY,JSON.stringify(custom));
+ }
+ editingItem=null;$("editDialog").close();render();
+}
+async function copyText(t,b){try{await navigator.clipboard.writeText(t);b.textContent="Đã sao chép ✓";setTimeout(()=>b.textContent="Sao chép",1300)}catch(e){const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();document.execCommand("copy");a.remove();b.textContent="Đã sao chép ✓"}}
+$("search").addEventListener("input",render);$("category").addEventListener("change",render);
+$("editForm").addEventListener("submit",saveEdit);$("cancelEdit").onclick=()=>{$("editDialog").close();editingItem=null};
+$("addForm").addEventListener("submit",e=>{e.preventDefault();custom.push({vi:$("newVi").value.trim(),ko:$("newKo").value.trim(),cat:$("newCat").value,note:$("newNote").value.trim()});localStorage.setItem(KEY,JSON.stringify(custom));e.target.reset();render()});
+$("exportBtn").onclick=()=>{const blob=new Blob([JSON.stringify({custom,deletedOriginals,deletedCustom,originalOverrides},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="so-cau-chat-viet-han.json";a.click();URL.revokeObjectURL(a.href)};
+$("importFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d)&&(!d||!Array.isArray(d.custom)))throw Error();custom=(Array.isArray(d)?d:d.custom).filter(x=>x&&x.vi&&x.ko);deletedOriginals=Array.isArray(d.deletedOriginals)?d.deletedOriginals.filter(x=>/^original-\d+$/.test(x)):[];deletedCustom=Array.isArray(d.deletedCustom)?d.deletedCustom.filter(x=>x&&x.vi&&x.ko):[];originalOverrides=!Array.isArray(d)&&d.originalOverrides&&typeof d.originalOverrides==="object"?d.originalOverrides:{};localStorage.setItem(KEY,JSON.stringify(custom));localStorage.setItem(DELETED_KEY,JSON.stringify(deletedOriginals));localStorage.setItem(DELETED_CUSTOM_KEY,JSON.stringify(deletedCustom));localStorage.setItem(OVERRIDES_KEY,JSON.stringify(originalOverrides));render();alert("Đã nhập dữ liệu.")}catch(_){alert("File JSON không hợp lệ.")}e.target.value=""};
+$("resetBtn").onclick=()=>{if(confirm("Xóa câu tự thêm và thùng rác, đồng thời khôi phục nội dung ban đầu của toàn bộ câu gốc?")){custom=[];deletedOriginals=[];deletedCustom=[];originalOverrides={};localStorage.removeItem(KEY);localStorage.removeItem(DELETED_KEY);localStorage.removeItem(DELETED_CUSTOM_KEY);localStorage.removeItem(OVERRIDES_KEY);render()}};
+render();
+</script>
+</body>
+</html>
